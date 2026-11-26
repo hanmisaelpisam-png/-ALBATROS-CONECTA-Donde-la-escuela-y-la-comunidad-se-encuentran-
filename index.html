@@ -178,7 +178,19 @@ footer .list{display:flex;flex-direction:column;gap:7px;font-size:14px}
 .chat span{width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:6px;font-size:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}.toast.show{opacity:1}
 .hc .site{filter:contrast(1.25) saturate(1.1)}
-@media(max-width:700px){.wrap{padding:0 16px}.mast .row{justify-content:center}.mright{align-items:center;flex-basis:100%}.date{text-align:center}.mast .logo img{height:64px}.chat em{display:none}.chat{padding:6px}.a11y{top:auto;bottom:90px}.a11y .lbl{display:none}.strap{justify-content:center}.art .body p{font-size:17.5px}}
+.player{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:45;width:min(640px,calc(100% - 24px));background:var(--navy);color:#fff;border-radius:12px;box-shadow:0 14px 36px rgba(7,18,46,.4);padding:10px 14px;display:flex;align-items:center;gap:12px}
+.player[hidden]{display:none}
+.player .pp{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center}
+.player .pp .ico{width:22px;height:22px}
+.player .mid{flex:1;display:flex;flex-direction:column;gap:4px}
+.player .ttl{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .ttl small{display:block;font-size:11px;font-weight:600;color:#9FB3DE}
+.player input[type=range]{width:100%;accent-color:var(--red);height:20px;margin:0}
+.player .tm{font-size:11.5px;color:#C9D4EC;font-variant-numeric:tabular-nums;white-space:nowrap}
+.player .sm{flex:none;min-width:44px;height:44px;border-radius:8px;border:1px solid #2B3D6E;background:none;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.listen.on{background:var(--red);color:#fff;border-color:var(--red)}
+body.playing .chat{bottom:96px}
+@media(max-width:700px){.player .hide-s{display:none}.player{gap:8px;padding:8px 10px}.wrap{padding:0 16px}.mast .row{justify-content:center}.mright{align-items:center;flex-basis:100%}.date{text-align:center}.mast .logo img{height:64px}.chat em{display:none}.chat{padding:6px}.a11y{top:auto;bottom:90px}.a11y .lbl{display:none}.strap{justify-content:center}.art .body p{font-size:17.5px}}
 @media(prefers-reduced-motion:reduce){.tick,.dot{animation:none}.fig img,.card .m>*{transition:none}}
 </style>
 </head>
@@ -203,6 +215,9 @@ footer .list{display:flex;flex-direction:column;gap:7px;font-size:14px}
 <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
 <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
 <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-playc" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></symbol>
 <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
 </svg>
 
@@ -307,11 +322,21 @@ footer .list{display:flex;flex-direction:column;gap:7px;font-size:14px}
 <button type="button" data-act="bigger" aria-label="Aumentar tamaño del texto">A+</button>
 <button type="button" data-act="smaller" aria-label="Reducir tamaño del texto" style="font-size:13px">A−</button>
 <button type="button" data-act="contrast" aria-label="Alternar alto contraste" aria-pressed="false"><svg class="ico" style="width:20px;height:20px"><use href="#i-contrast"/></svg></button>
-<button type="button" data-act="speak" aria-label="Escuchar el titular" style="border:0"><svg class="ico" style="width:20px;height:20px"><use href="#i-sound"/></svg></button>
+<button type="button" data-act="speak" aria-label="Escuchar el resumen de la nota" style="border:0"><svg class="ico" style="width:20px;height:20px"><use href="#i-sound"/></svg></button>
 </div>
 </div>
 <a class="chat" href="#buzon" aria-label="Escríbele a la redacción"><span><svg class="ico" style="width:22px;height:22px"><use href="#i-msg"/></svg></span><em style="font-style:normal">¿Dudas? Escríbenos</em></a>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="player" id="player" role="region" aria-label="Reproductor de la nota" hidden>
+<button class="pp" type="button" data-act="pp" aria-label="Pausar"><svg class="ico"><use href="#i-pause"/></svg></button>
+<div class="mid"><div class="ttl"><small>Resumen en audio</small><span id="ptitle"></span></div>
+<label for="pseek" style="position:absolute;left:-9999px">Avance del audio</label><input id="pseek" type="range" min="0" max="100" step="0.1" value="0">
+<div class="tm"><span id="pcur">0:00</span> / <span id="pdur">0:00</span></div></div>
+<button class="sm hide-s" type="button" data-act="back15" aria-label="Regresar 15 segundos"><svg class="ico"><use href="#i-back"/></svg></button>
+<button class="sm" type="button" data-act="speed" aria-label="Cambiar velocidad">1x</button>
+<button class="sm" type="button" data-act="pclose" aria-label="Cerrar reproductor"><svg class="ico"><use href="#i-x"/></svg></button>
+<audio id="paudio" preload="none"></audio>
+</div>
 
 <script>
 {
@@ -381,6 +406,7 @@ const A = Object.fromEntries(ART.map(a => [a.id, a]));
 const S = Object.fromEntries(SECS.map(s => [s.id, s]));
 const TICK = [['unidad-deportiva','Mira la entrevista en video desde la Unidad Deportiva Alfredo del Mazo Vélez'],['clima-noviembre','Zumpango cerraría noviembre con apenas 6 % de probabilidad de lluvia'],['clima-noviembre','Se esperan madrugadas de 5 °C el viernes 27 de noviembre'],['unidad-deportiva','El Medio Maratón de la Laguna de Zumpango llega en diciembre'],['dia-de-muertos','Así se vivió el Día de Muertos en Zumpango y Ojo de Agua']];
 const BRIEFS = [['Clima','Se esperan madrugadas de 5 °C y 6 °C el viernes 27 y el sábado 28 de noviembre.','clima-noviembre'],['Deportes','El Medio Maratón de la Laguna de Zumpango se correrá en diciembre.','unidad-deportiva'],['Cultura','La caravana «Locos por las Ruedas» recorrió Ojo de Agua el 1 de noviembre.','dia-de-muertos'],['Deportes','La Unidad Deportiva suma calistenia a su oferta de disciplinas.','unidad-deportiva'],['Ambiente','Calidad del aire en nivel «Bueno» a mitad de noviembre.','clima-noviembre']];
+const AUDIO = {'unidad-deportiva':'audio-unidad-deportiva.mp3','dia-de-muertos':'audio-dia-de-muertos.mp3','clima-noviembre':'audio-clima-noviembre.mp3','clima-octubre':'audio-clima-octubre.mp3'};
 const READ = ['unidad-deportiva','dia-de-muertos','clima-octubre','clima-noviembre','editorial'];
 const EVENTS = [['27 NOV','Madrugadas de 5 °C y 6 °C','Pronóstico para el viernes 27 y el sábado 28'],['DIC','Medio Maratón de la Laguna de Zumpango','Zumpango, Estado de México'],['DIARIO','Activación física y zumba','Unidad Deportiva Alfredo del Mazo Vélez']];
 const SPORTS = ['Básquetbol','Voleibol','Natación','Boxeo','Artes marciales','Calistenia','Trote y circuitos','Zumba y activación física'];
@@ -414,7 +440,7 @@ function home() {
 <div class="lead"><article class="hero"><div><span class="tag">PORTADA</span><span class="k">Deportes · Zumpango</span></div>
 <a class="fig" href="#nota-unidad-deportiva" style="display:block;position:relative" aria-label="Leer la nota de la Unidad Deportiva"><img src="${f.img}" alt="${esc(f.alt)}"><span style="position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:3px">${ico('play','width:16px;height:16px')}Incluye entrevista en video</span></a><div class="cap">${esc(f.cap)}</div>
 <h1 class="h1"><a href="#nota-unidad-deportiva">${esc(f.title)}</a></h1><p class="dek">${esc(f.dek)}</p>
-<div class="by"><div class="who"><img src="${IMG.emblem}" alt=""><div><strong>Por: ${esc(f.by)}</strong><small>${esc(f.place)}</small></div></div><a class="btn-red" href="#nota-unidad-deportiva">Leer la nota ${ico('arrow','width:15px;height:15px')}</a></div></article>
+<div class="by"><div class="who"><img src="${IMG.emblem}" alt=""><div><strong>Por: ${esc(f.by)}</strong><small>${esc(f.place)}</small></div></div><div class="tool"><button class="ghost listen" type="button" data-listen="unidad-deportiva">${ico('sound','width:16px;height:16px')}Escuchar resumen</button><a class="btn-red" href="#nota-unidad-deportiva">Leer la nota ${ico('arrow','width:15px;height:15px')}</a></div></div></article>
 <aside class="now" aria-label="Al momento"><h2><span class="dot"></span>AL MOMENTO</h2>${BRIEFS.map(b => `<a href="#nota-${b[2]}"><span class="k">${esc(b[0])}</span><span>${esc(b[1])}</span></a>`).join('')}</aside></div>
 <section aria-labelledby="mn"><div class="shead"><h2 id="mn">Más noticias</h2><i></i><a href="#edicion-digital" class="k" style="display:inline-flex;gap:6px;align-items:center">Ver todas ${ico('arrow','width:14px;height:14px')}</a></div>
 <div class="cards">${['dia-de-muertos','clima-noviembre','clima-octubre'].map(id => card(A[id])).join('')}</div></section>
@@ -431,7 +457,7 @@ function article(a) {
   return `<div class="wrap page"><article class="art"><div class="crumbs"><a href="#inicio">Inicio</a><span>›</span><a href="#seccion-${s.id}">${esc(s.name)}</a></div>
 <div class="k" style="margin-top:18px">${esc(a.kicker)}</div><h1 class="h1" style="font-size:clamp(30px,4.4vw,50px)">${esc(a.title)}</h1><p class="dek" style="font-size:20px">${esc(a.dek)}</p>
 <div class="by"><div class="who"><img src="${IMG.emblem}" alt=""><div><strong>Por: ${esc(a.by)}</strong><small>${esc(a.place)}${a.date ? ' · ' + esc(a.date) : ''}</small></div></div>
-<div class="tool"><button class="ghost" type="button" data-act="speak">${ico('sound','width:16px;height:16px')}Escuchar</button><button class="ghost" type="button" data-copy="${esc(a.title + ' — Albatros Conecta')}">${ico('copy','width:16px;height:16px')}Copiar título</button></div></div>
+<div class="tool">${AUDIO[a.id] ? `<button class="ghost listen" type="button" data-listen="${a.id}">${ico('sound','width:16px;height:16px')}Escuchar resumen</button>` : ''}<button class="ghost" type="button" data-copy="${esc(a.title + ' — Albatros Conecta')}">${ico('copy','width:16px;height:16px')}Copiar título</button></div></div>
 ${fig}<div class="body" style="margin-top:26px">${parts}</div>
 <div style="border-top:3px solid var(--head);padding-top:14px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><a class="ghost" href="#seccion-${s.id}">Más de ${esc(s.name)}</a><a class="ghost" href="#buzon" style="color:var(--red)">¿Tienes algo que contar? Escríbenos</a></div></article>
 <section class="related" aria-labelledby="rl"><div class="shead"><h2 id="rl">Te puede interesar</h2><i></i></div><div class="cards">${rel.map(card).join('')}</div></section></div>`;
@@ -490,12 +516,36 @@ const toastEl = $('#toast'); let tt;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('show'), 2200); }
 function copy(text) { try { navigator.clipboard.writeText(text).then(() => toast('Copiado'), () => toast('No se pudo copiar; selecciona el texto y cópialo')); } catch (e) { toast('No se pudo copiar'); } }
 
+const au = $('#paudio'), player = $('#player'), seek = $('#pseek'), ppBtn = player.querySelector('.pp');
+let playingId = '';
+const fmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+function playAu() { const p = au.play(); if (p && p.catch) p.catch(() => toast('No se pudo reproducir el audio')); }
+function syncListen() {
+  document.querySelectorAll('[data-listen]').forEach(b => { const on = b.dataset.listen === playingId && !au.paused; b.classList.toggle('on', on); const lbl = b.lastChild; if (lbl && lbl.nodeType === 3) lbl.textContent = on ? 'Pausar' : (b.dataset.listen === playingId ? 'Continuar' : 'Escuchar resumen'); });
+  ppBtn.innerHTML = `<svg class="ico"><use href="#i-${au.paused ? 'playc' : 'pause'}"/></svg>`; ppBtn.setAttribute('aria-label', au.paused ? 'Reproducir' : 'Pausar');
+}
+function listen(id) {
+  if (!AUDIO[id]) return;
+  if (playingId === id) { if (au.paused) playAu(); else au.pause(); return; }
+  playingId = id; au.src = AUDIO[id]; au.playbackRate = 1; player.querySelector('[data-act=speed]').textContent = '1x';
+  $('#ptitle').textContent = A[id].short || A[id].title; player.hidden = false; document.body.classList.add('playing');
+  seek.value = 0; $('#pcur').textContent = '0:00'; $('#pdur').textContent = '0:00'; playAu();
+}
+['play', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, syncListen));
+au.addEventListener('loadedmetadata', () => { $('#pdur').textContent = fmt(au.duration); });
+au.addEventListener('timeupdate', () => { if (au.duration) { seek.value = au.currentTime / au.duration * 100; } $('#pcur').textContent = fmt(au.currentTime); });
+au.addEventListener('ended', () => { au.currentTime = 0; seek.value = 0; });
+seek.addEventListener('input', () => { if (au.duration) au.currentTime = seek.value / 100 * au.duration; });
+document.addEventListener('keydown', e => { if (e.key === ' ' && !player.hidden && !/INPUT|TEXTAREA|BUTTON|VIDEO/.test(document.activeElement.tagName)) { e.preventDefault(); if (au.paused) playAu(); else au.pause(); } });
+document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !au.paused) au.pause(); }, true);
+window.addEventListener('hashchange', () => setTimeout(syncListen, 0));
 let zoom = 1;
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-seek],[data-copy]');
+  const t = e.target.closest('[data-act],[data-seek],[data-copy],[data-listen]');
   if (!t) { if (!e.target.closest('.panel') && !e.target.closest('nav.main')) closePanels(); return; }
   if (t.dataset.seek) { const v = t.closest('.mm').querySelector('video'); try { v.currentTime = +t.dataset.seek; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (err) {} return; }
   if (t.dataset.copy) { copy(t.dataset.copy); return; }
+  if (t.dataset.listen) { listen(t.dataset.listen); return; }
   const act = t.dataset.act;
   if (act === 'menu') togglePanel('menu');
   else if (act === 'search') togglePanel('search');
@@ -503,9 +553,13 @@ document.addEventListener('click', e => {
   else if (act === 'bigger' || act === 'smaller') { zoom = Math.min(1.3, Math.max(0.9, Math.round((zoom + (act === 'bigger' ? .1 : -.1)) * 10) / 10)); $('.site').style.zoom = zoom; toast('Tamaño del texto: ' + Math.round(zoom * 100) + ' %'); }
   else if (act === 'contrast') { const on = document.documentElement.classList.toggle('hc'); t.setAttribute('aria-pressed', on); toast(on ? 'Alto contraste activado' : 'Alto contraste desactivado'); }
   else if (act === 'speak') {
-    const h1 = view.querySelector('h1'); const dek = view.querySelector('.dek');
-    try { if (!window.speechSynthesis) throw 0; const u = new SpeechSynthesisUtterance((h1 ? h1.textContent : '') + '. ' + (dek ? dek.textContent : '')); u.lang = 'es-MX'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) { toast('Tu navegador no puede leer en voz alta'); }
+    const id = current.startsWith('nota-') ? current.slice(5) : (current === 'inicio' ? 'unidad-deportiva' : '');
+    if (id && AUDIO[id]) listen(id); else toast('Abre una nota para escucharla');
   }
+  else if (act === 'pp') { if (au.paused) playAu(); else au.pause(); }
+  else if (act === 'back15') { au.currentTime = Math.max(0, au.currentTime - 15); }
+  else if (act === 'speed') { const sp = [1, 1.25, 0.85]; const i = (sp.indexOf(au.playbackRate) + 1) % sp.length; au.playbackRate = sp[i]; t.textContent = sp[i] + 'x'; }
+  else if (act === 'pclose') { au.pause(); player.hidden = true; document.body.classList.remove('playing'); playingId = ''; syncListen(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanels(); });
 document.addEventListener('submit', e => {
