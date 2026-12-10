@@ -568,25 +568,21 @@ function playPasatiemposVoice() {
   au.pause();
   const engine = window.speechSynthesis;
   engine.cancel();
-  const voices = engine.getVoices();
-  const voice = voices.find(v => v.lang.toLowerCase() === 'es-mx' && v.localService) || voices.find(v => v.lang.toLowerCase() === 'es-mx') || voices.find(v => v.lang.toLowerCase().startsWith('es'));
+  const spanish = engine.getVoices().filter(v => /^es(?:[-_]|$)/i.test(v.lang));
+  const score = v => (/^es[-_]mx$/i.test(v.lang) ? 40 : /^(es[-_](us|419))$/i.test(v.lang) ? 25 : 0) + (/natural|neural|enhanced|premium|online|google/i.test(v.name) ? 35 : 0) + (/female|mujer/i.test(v.name) ? 3 : 0);
+  const voice = spanish.sort((a,b) => score(b)-score(a))[0];
   const token = ++pasatiemposToken;
+  const u = new SpeechSynthesisUtterance(PASATIEMPOS_NARRACION.join(' '));
+  u.lang = voice ? voice.lang : 'es-MX';
+  if (voice) u.voice = voice;
+  u.rate = 0.94;
+  u.pitch = 1;
   pasatiemposSpeaking = true;
   pasatiemposLabel('Detener resumen');
-  function next(i) {
-    if (token !== pasatiemposToken || !pasatiemposSpeaking) return;
-    if (i >= PASATIEMPOS_NARRACION.length) { stopPasatiemposVoice(); return; }
-    const u = new SpeechSynthesisUtterance(PASATIEMPOS_NARRACION[i]);
-    u.lang = voice ? voice.lang : 'es-MX';
-    if (voice) u.voice = voice;
-    u.rate = 0.95;
-    u.pitch = 1;
-    u.onend = () => setTimeout(() => next(i+1), 140);
-    u.onerror = () => { if (token === pasatiemposToken) { stopPasatiemposVoice(); toast('No se pudo reproducir la lectura del dispositivo.'); } };
-    pasatiemposUtterance = u;
-    engine.speak(u);
-  }
-  next(0);
+  u.onend = () => { if (token === pasatiemposToken) { pasatiemposSpeaking = false; pasatiemposUtterance = null; pasatiemposLabel('Escuchar resumen'); } };
+  u.onerror = () => { if (token === pasatiemposToken) { stopPasatiemposVoice(); toast('No se pudo reproducir la lectura del dispositivo.'); } };
+  pasatiemposUtterance = u;
+  engine.speak(u);
 }
 window.addEventListener('hashchange', stopPasatiemposVoice);
 window.addEventListener('pagehide', stopPasatiemposVoice);
