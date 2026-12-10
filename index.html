@@ -457,6 +457,11 @@ ${video()}
 </div>${side()}</div></div>`;
 }
 
+const PASATIEMPOS_NARRACION = ["En Albatros Conecta te compartimos algunas ideas para disfrutar de tu tiempo libre.","A veces, entre las responsabilidades y las actividades del día, olvidamos lo importante que es dedicar un momento a nosotros mismos.","Compartir tiempo con nuestros familiares y amigos, jugar videojuegos o simplemente salir a caminar son excelentes alternativas para desconectarnos de la rutina.","También podemos disfrutar de un buen libro, descansar, practicar algún deporte o desarrollar nuestra creatividad haciendo manualidades.","Cada persona tiene diferentes intereses, y encontrar una actividad que realmente disfrutemos puede contribuir a nuestro bienestar.","Recuerda que no todo tiene que ser trabajo o estudio. También es importante encontrar momentos para relajarnos, divertirnos y aprender algo nuevo.","Esto es Albatros Conecta, donde la escuela y la comunidad se encuentran."];
+function summaryPasatiempos(a) {
+  if (a.id !== 'pasatiempos-noviembre') return '';
+  return `<section class="box" style="margin-top:22px" aria-label="Resumen narrado"><div class="k">RESUMEN EN AUDIO · APROX. 1 MIN</div><h2 style="margin:8px 0 12px">Escucha esta nota</h2><div class="tool"><button class="ghost" type="button" data-act="pasatiempos-speak">${ico('sound','width:16px;height:16px')}<span id="pasatiempos-audio-label">Escuchar resumen</span></button></div><p style="font-size:12px;color:var(--muted);margin:10px 0">Lectura temporal con la voz en español del dispositivo. Narración de ElevenLabs pendiente.</p><details><summary style="cursor:pointer;color:var(--head);font-weight:600">Leer transcripción</summary><div style="margin-top:12px">${PASATIEMPOS_NARRACION.map(p=>'<p class="serif">'+esc(p)+'</p>').join('')}</div></details></section>`;
+}
 function article(a) {
   const s = S[a.sec];
   const parts = a.body.map((p, i) => (typeof p === 'string' ? `<p>${esc(p)}</p>` : `<ul>${p.ul.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) + (a.gallery && a.gallery[i] ? `<figure style="margin:0 0 24px"><img style="width:100%;height:auto;border-radius:4px" src="${esc(a.gallery[i].src)}" alt="${esc(a.gallery[i].alt)}" loading="lazy"><figcaption class="cap">${esc(a.gallery[i].alt)} · Imagen proporcionada por el equipo.</figcaption></figure>` : '') + (a.videoAfter === i ? `<div style="margin:6px 0 26px">${video()}</div>` : '')).join('');
@@ -466,7 +471,7 @@ function article(a) {
 <div class="k" style="margin-top:18px">${esc(a.kicker)}</div><h1 class="h1" style="font-size:clamp(30px,4.4vw,50px)">${esc(a.title)}</h1><p class="dek" style="font-size:20px">${esc(a.dek)}</p>
 <div class="by"><div class="who"><img src="${IMG.emblem}" alt=""><div><strong>Por: ${esc(a.by)}</strong><small>${esc(a.place)}${a.date ? ' · ' + esc(a.date) : ''}</small></div></div>
 <div class="tool">${AUDIO[a.id] ? `<button class="ghost listen" type="button" data-listen="${a.id}">${ico('sound','width:16px;height:16px')}Escuchar resumen</button>` : ''}<button class="ghost" type="button" data-copy="${esc(a.title + ' — Albatros Conecta')}">${ico('copy','width:16px;height:16px')}Copiar título</button></div></div>
-${fig}<div class="body" style="margin-top:26px">${parts}</div>
+${fig}${summaryPasatiempos(a)}<div class="body" style="margin-top:26px">${parts}</div>
 <div style="border-top:3px solid var(--head);padding-top:14px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><a class="ghost" href="#seccion-${s.id}">Más de ${esc(s.name)}</a><a class="ghost" href="#buzon" style="color:var(--red)">¿Tienes algo que contar? Escríbenos</a></div></article>
 <section class="related" aria-labelledby="rl"><div class="shead"><h2 id="rl">Te puede interesar</h2><i></i></div><div class="cards">${rel.map(card).join('')}</div></section></div>`;
 }
@@ -533,6 +538,7 @@ function syncListen() {
   ppBtn.innerHTML = `<svg class="ico"><use href="#i-${au.paused ? 'playc' : 'pause'}"/></svg>`; ppBtn.setAttribute('aria-label', au.paused ? 'Reproducir' : 'Pausar');
 }
 function listen(id) {
+  stopPasatiemposVoice();
   if (!AUDIO[id]) return;
   if (playingId === id) { if (au.paused) playAu(); else au.pause(); return; }
   playingId = id; au.src = AUDIO[id]; au.playbackRate = 1; player.querySelector('[data-act=speed]').textContent = '1x';
@@ -547,6 +553,44 @@ seek.addEventListener('input', () => { if (au.duration) au.currentTime = seek.va
 document.addEventListener('keydown', e => { if (e.key === ' ' && !player.hidden && !/INPUT|TEXTAREA|BUTTON|VIDEO/.test(document.activeElement.tagName)) { e.preventDefault(); if (au.paused) playAu(); else au.pause(); } });
 document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !au.paused) au.pause(); }, true);
 window.addEventListener('hashchange', () => setTimeout(syncListen, 0));
+let pasatiemposToken = 0, pasatiemposSpeaking = false, pasatiemposUtterance = null;
+function pasatiemposLabel(text) { const label = $('#pasatiempos-audio-label'); if (label) label.textContent = text; }
+function stopPasatiemposVoice() {
+  pasatiemposToken++;
+  if (pasatiemposSpeaking && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  pasatiemposSpeaking = false;
+  pasatiemposUtterance = null;
+  pasatiemposLabel('Escuchar resumen');
+}
+function playPasatiemposVoice() {
+  if (pasatiemposSpeaking) { stopPasatiemposVoice(); return; }
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { toast('La lectura en voz alta no está disponible en este navegador.'); return; }
+  au.pause();
+  const engine = window.speechSynthesis;
+  engine.cancel();
+  const voices = engine.getVoices();
+  const voice = voices.find(v => v.lang.toLowerCase() === 'es-mx' && v.localService) || voices.find(v => v.lang.toLowerCase() === 'es-mx') || voices.find(v => v.lang.toLowerCase().startsWith('es'));
+  const token = ++pasatiemposToken;
+  pasatiemposSpeaking = true;
+  pasatiemposLabel('Detener resumen');
+  function next(i) {
+    if (token !== pasatiemposToken || !pasatiemposSpeaking) return;
+    if (i >= PASATIEMPOS_NARRACION.length) { stopPasatiemposVoice(); return; }
+    const u = new SpeechSynthesisUtterance(PASATIEMPOS_NARRACION[i]);
+    u.lang = voice ? voice.lang : 'es-MX';
+    if (voice) u.voice = voice;
+    u.rate = 0.95;
+    u.pitch = 1;
+    u.onend = () => setTimeout(() => next(i+1), 140);
+    u.onerror = () => { if (token === pasatiemposToken) { stopPasatiemposVoice(); toast('No se pudo reproducir la lectura del dispositivo.'); } };
+    pasatiemposUtterance = u;
+    engine.speak(u);
+  }
+  next(0);
+}
+window.addEventListener('hashchange', stopPasatiemposVoice);
+window.addEventListener('pagehide', stopPasatiemposVoice);
+document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' || e.target.tagName === 'AUDIO') stopPasatiemposVoice(); }, true);
 let zoom = 1;
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-seek],[data-copy],[data-listen]');
@@ -555,14 +599,15 @@ document.addEventListener('click', e => {
   if (t.dataset.copy) { copy(t.dataset.copy); return; }
   if (t.dataset.listen) { listen(t.dataset.listen); return; }
   const act = t.dataset.act;
-  if (act === 'menu') togglePanel('menu');
+  if (act === 'pasatiempos-speak') playPasatiemposVoice();
+  else if (act === 'menu') togglePanel('menu');
   else if (act === 'search') togglePanel('search');
   else if (act === 'close') closePanels();
   else if (act === 'bigger' || act === 'smaller') { zoom = Math.min(1.3, Math.max(0.9, Math.round((zoom + (act === 'bigger' ? .1 : -.1)) * 10) / 10)); $('.site').style.zoom = zoom; toast('Tamaño del texto: ' + Math.round(zoom * 100) + ' %'); }
   else if (act === 'contrast') { const on = document.documentElement.classList.toggle('hc'); t.setAttribute('aria-pressed', on); toast(on ? 'Alto contraste activado' : 'Alto contraste desactivado'); }
   else if (act === 'speak') {
     const id = current.startsWith('nota-') ? current.slice(5) : (current === 'inicio' ? 'unidad-deportiva' : '');
-    if (id && AUDIO[id]) listen(id); else toast('Abre una nota para escucharla');
+    if (id === 'pasatiempos-noviembre') playPasatiemposVoice(); else if (id && AUDIO[id]) listen(id); else toast('Abre una nota para escucharla');
   }
   else if (act === 'pp') { if (au.paused) playAu(); else au.pause(); }
   else if (act === 'back15') { au.currentTime = Math.max(0, au.currentTime - 15); }
